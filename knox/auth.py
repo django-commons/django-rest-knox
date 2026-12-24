@@ -104,18 +104,21 @@ class TokenAuthentication(BaseAuthentication):
         return knox_settings.AUTH_HEADER_PREFIX
 
     def _cleanup_token(self, auth_token) -> bool:
-        for other_token in auth_token.user.auth_token_set.all():
-            if other_token.digest != auth_token.digest and other_token.expiry:
-                if other_token.expiry < timezone.now():
-                    other_token.delete()
-                    username = other_token.user.get_username()
-                    token_expired.send(
-                        sender=self.__class__, username=username, source="other_token"
-                    )
+        auto_delete = knox_settings.AUTO_DELETE_EXPIRED_TOKENS
+        if auto_delete:
+            for other_token in auth_token.user.auth_token_set.all():
+                if other_token.digest != auth_token.digest and other_token.expiry:
+                    if other_token.expiry < timezone.now():
+                        other_token.delete()
+                        username = other_token.user.get_username()
+                        token_expired.send(
+                            sender=self.__class__, username=username, source="other_token"
+                        )
         if auth_token.expiry is not None:
             if auth_token.expiry < timezone.now():
                 username = auth_token.user.get_username()
-                auth_token.delete()
+                if auto_delete:
+                    auth_token.delete()
                 token_expired.send(
                     sender=self.__class__, username=username, source="auth_token"
                 )
