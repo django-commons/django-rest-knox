@@ -165,3 +165,26 @@ class CleanupTokenTestCase(TestCase):
         # 1 filter + 1 auth_token_set.all() + 5 deletes = 7
         with self.assertNumQueries(7):
             TokenAuthentication().authenticate(request)
+
+    def test_cleanup_disabled_keeps_expired_tokens_and_still_rejects(self):
+        """
+        With AUTO_DELETE_EXPIRED_TOKENS=False, authenticating with a valid
+        token leaves expired siblings intact, and authenticating with an
+        expired token still raises AuthenticationFailed without deleting it.
+        """
+        from django.test import override_settings
+        from rest_framework.exceptions import AuthenticationFailed
+
+        _, valid_token = AuthToken.objects.create(user=self.user)
+        _, expired_token = AuthToken.objects.create(
+            user=self.user, expiry=timedelta(seconds=-1)
+        )
+        AuthToken.objects.create(user=self.user, expiry=timedelta(seconds=-1))
+
+        with override_settings(REST_KNOX={"AUTO_DELETE_EXPIRED_TOKENS": False}):
+            self._authenticate(valid_token)
+            self.assertEqual(AuthToken.objects.filter(user=self.user).count(), 3)
+
+            with self.assertRaises(AuthenticationFailed):
+                self._authenticate(expired_token)
+            self.assertEqual(AuthToken.objects.filter(user=self.user).count(), 3)

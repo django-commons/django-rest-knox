@@ -21,6 +21,7 @@ REST_KNOX = {
   'TOKEN_LIMIT_PER_USER': None,
   'AUTO_REFRESH': False,
   'AUTO_REFRESH_MAX_TTL': None,
+  'AUTO_DELETE_EXPIRED_TOKENS': True,
   'MIN_REFRESH_INTERVAL': 60,
   'AUTH_HEADER_PREFIX': 'Token',
   'EXPIRY_DATETIME_FORMAT': api_settings.DATETIME_FORMAT,
@@ -83,6 +84,11 @@ is used.
 When automatically extending token expiry time, limit the total token lifetime. If
 AUTO_REFRESH_MAX_TTL is set, then the token lifetime since the original creation date cannot
 exceed AUTO_REFRESH_MAX_TTL.
+
+## AUTO_DELETE_EXPIRED_TOKENS
+When `True` (default), expired tokens are automatically deleted from the database during
+authentication. Set to `False` to reject expired tokens without deleting them from the database
+(for example, when retaining tokens for auditing or cleaning them up with a scheduled job).
 
 ## MIN_REFRESH_INTERVAL
 This is the minimum time in seconds that needs to pass for the token expiry to be updated
